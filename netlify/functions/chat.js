@@ -64,7 +64,7 @@ exports.handler = async (event) => {
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
         model: process.env.CHAT_MODEL || "claude-haiku-5-5",
-        max_tokens: 500,
+        max_tokens: 3000, // the model's thinking counts too; a low cap cut off the LEAD line
         system: RULES,
         messages,
       }),
@@ -72,6 +72,8 @@ exports.handler = async (event) => {
     if (!r.ok) { console.error("anthropic", r.status, await r.text()); return json(502, { error: "upstream_error" }); }
     const j = await r.json();
     const text = (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
+    if (j.stop_reason === "max_tokens") console.error("reply cut off by max_tokens");
+    if (!text) { console.error("empty reply", j.stop_reason); return json(502, { error: "empty_reply" }); }
     return json(200, { text });
   } catch (e) {
     console.error("chat error", e.message);

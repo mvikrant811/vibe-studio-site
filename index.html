@@ -248,7 +248,7 @@ form{border-radius:var(--r-xl);padding:28px;display:grid;grid-template-columns:1
 .f{display:grid;gap:6px;min-width:0}
 .f.full{grid-column:1/-1}
 .f label,.lg{font-size:13px;font-weight:600;color:var(--sub);padding-left:4px}
-input:not([type=range]):not([type=checkbox]),textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--glass-strong);border:0;box-shadow:inset 0 0 0 1px var(--hair);border-radius:14px;padding:13px 15px;width:100%;transition:box-shadow .2s}
+input:not([type=range]):not([type=checkbox]),textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--glass-strong);border:0;box-shadow:inset 0 0 0 1px var(--hair);border-radius:14px;padding:13px 15px;width:100%;transition:box-shadow .2s}
 input:not([type=range]):not([type=checkbox]):focus,textarea:focus{outline:none;box-shadow:inset 0 0 0 2px var(--gold)}
 input::placeholder,textarea::placeholder{color:var(--faint)}
 textarea{min-height:104px;resize:vertical}
@@ -1191,6 +1191,8 @@ var SITE = {
         if(!shown)bubble.textContent=clean(text)||'👍';
         var m=text.match(/<<LEAD\s*(\{[\s\S]*?\})\s*>>/);
         if(m&&!leadDone){ try{ handleLead(JSON.parse(m[1])) }catch(_){} }
+        // Safety net: Claude mentioned the WhatsApp button but the lead line is missing or broken. Send the client's own words.
+        if(!leadDone&&/<<LEAD|whatsapp button/i.test(text)){ handleLead({notes:turns.filter(function(t){return t.role==='user'}).map(function(t){return t.content}).join(' / ').slice(0,1500)}); leadDone=false }
       }catch(err){
         var code=err&&err.code;
         if(code==='not_granted'||code==='sampling_disabled'||code==='not_declared'||code==='capability_disabled'||code==='capability_removed'){
@@ -1234,6 +1236,7 @@ var SITE = {
     function handleLead(L){
       leadDone=true;
       var rows=[['Name',L.name],['Phone',L.phone],['Email',L.email],['Services',[].concat(L.services||[]).join(', ')],['Location',L.location],['Details',L.details],['Timing',L.timing],['Call',L.callback],['Notes',L.notes]].filter(function(r){return r[1]});
+      $$('.lead',msgs).forEach(function(x){x.remove()}); // a complete lead replaces an earlier one
       var d=document.createElement('div'); d.className='lead';
       d.innerHTML='<b>Last step: send this to Vik</b><dl></dl>';
       var dl=$('dl',d); rows.forEach(function(r){var dt=document.createElement('dt');dt.textContent=r[0];var dd=document.createElement('dd');dd.textContent=r[1];dl.append(dt,dd)});
@@ -1246,7 +1249,7 @@ var SITE = {
   /* Leads go to Vik on WhatsApp: the visitor taps the button and the message is already written. */
   function waButton(text){
     var a=document.createElement('a'); a.className='cta gold'; a.target='_blank'; a.rel='noopener';
-    a.style.cssText='justify-self:start;text-decoration:none'; a.textContent='Send on WhatsApp';
+    a.style.cssText='justify-self:start;text-decoration:none;min-height:48px'; a.textContent='Send on WhatsApp';
     a.href='https://wa.me/17788627827?text='+encodeURIComponent(text); return a;
   }
 
